@@ -1,0 +1,952 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f9f2e4">
+  <link rel="icon" href="data:,">
+  <title>鸡蛋半价啦！</title>
+  <style>:root {
+  color-scheme: light;
+  font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  color: #2b352e;
+  background: #f9f2e4;
+  --accent: #315d48;
+  --on-accent: #fff;
+  --tint: #e9f2dc;
+  --paper: #fffdf6;
+  --muted: #566258;
+  --edge: #dcd7c6;
+  --floor: #fff8e7;
+  --grid: #ebe0c7;
+  --shadow: 0 2px 0 #e0d8c3;
+}
+body[data-game="rush"] { --accent: #855509; --tint: #fff0bc; --floor: #fff8dc; --grid: #eee1b5; }
+body[data-game="shop"] { --accent: #9d462f; --tint: #fbe9e0; --floor: #fff4e7; --grid: #edddd2; }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-width: 0; }
+[hidden] { display: none !important; }
+h1, h2, p { margin: 0; }
+button {
+  font: inherit;
+  color: inherit;
+  min-height: 44px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button:not(:disabled):active { transform: translateY(2px); box-shadow: none; }
+button:disabled { cursor: default; opacity: .56; box-shadow: none; }
+.game-shell {
+  max-width: 620px;
+  margin: 0 auto;
+  padding: max(20px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(26px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+}
+.game-header { display: flex; justify-content: space-between; gap: 10px; align-items: end; margin-bottom: 16px; }
+.game-home { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-size: 14px; font-weight: 700; }
+.store-sign { display: block; color: var(--accent); font-size: 13px; font-weight: 700; margin-bottom: 4px; letter-spacing: .14em; }
+h1 { font-size: clamp(26px, 6vw, 42px); line-height: 1.15; font-weight: 850; }
+.header-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+.quiet { padding: 0 10px; font-size: 13px; min-width: 44px; box-shadow: none; }
+.level-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-bottom: 10px; }
+.level-tabs button { padding: 0 6px; color: var(--accent); font-weight: 750; font-size: 14px; box-shadow: none; }
+.level-tabs button[aria-current="step"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.ticket {
+  position: relative;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  background: var(--paper);
+  margin-bottom: 10px;
+  padding: 12px 14px;
+}
+.ticket h2 { font-size: 17px; padding-right: 54px; margin-bottom: 5px; }
+.ticket p { font-size: 13px; line-height: 1.55; color: var(--muted); }
+.hint-button { position: absolute; top: 2px; right: 6px; min-width: 44px; border: 0; box-shadow: none; padding: 0 8px; color: var(--accent); font-size: 13px; }
+#hint-text { margin-top: 7px; color: var(--accent); }
+.floor {
+  position: relative;
+  padding: 13px clamp(9px, 2.5vw, 17px);
+  border: 1px solid var(--edge);
+  border-radius: 19px;
+  background: repeating-linear-gradient(90deg, transparent 0 27px, var(--grid) 27px 28px),
+    repeating-linear-gradient(0deg, var(--floor) 0 27px, var(--grid) 27px 28px);
+}
+.floor-top { min-height: 30px; display: flex; align-items: start; justify-content: space-between; gap: 7px; color: var(--accent); font-size: 13px; font-weight: 750; }
+.floor-top span { background: var(--paper); border: 1px solid var(--edge); padding: 4px 8px; border-radius: 999px; white-space: nowrap; }
+#combo { background: var(--tint); }
+#status { margin-top: 10px; padding: 8px 10px; min-height: 36px; border-radius: 10px; background: var(--paper); color: var(--accent); font-size: 13px; line-height: 1.45; }
+.result { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+.result button { padding: 0 13px; font-size: 14px; font-weight: 750; }
+.result .primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.runway-label { text-align: center; }
+.arrivals {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 7px 16px; min-height: 60px; background: var(--paper); border: 1px solid var(--edge); border-radius: 12px;
+  padding: 7px 10px; color: var(--muted); font-size: 14px;
+}
+.arrival-now { display: flex; align-items: center; gap: 8px; }
+.arrival-face { font-size: 33px; line-height: 1; }
+.arrival-description { display: grid; gap: 2px; color: var(--accent); }
+.arrival-request { justify-self: start; background: var(--product-bg); color: #392b17; font-size: 20px; padding: 1px 7px; border-radius: 6px; line-height: 1.3; }
+.arrival-next { font-size: 13px; }
+.placement-label { margin: 7px 0 0; color: var(--accent); font-size: 14px; font-weight: 650; }
+.person {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1px;
+  min-width: 0;
+}
+.face { display: block; font-size: clamp(21px, 5vw, 31px); line-height: 1.15; }
+.token {
+  display: inline-flex; justify-content: center; align-items: center; gap: 1px;
+  border-radius: 5px; color: #392b17; background: var(--product-bg);
+  padding: 1px 3px; font-size: 11px; line-height: 1.25; white-space: nowrap;
+}
+[data-product="E"] { --product-bg: #ffdf94; }
+[data-product="M"] { --product-bg: #d5e9ff; }
+[data-product="R"] { --product-bg: #eddcc9; }
+[data-product="V"] { --product-bg: #d8edb8; }
+.is-leaving .person, .person.is-leaving { animation: depart .29s cubic-bezier(.53,.13,.9,.6) both; }
+.is-leaving .person:nth-child(2) { animation-delay: 36ms; }
+.is-leaving .person:nth-child(3) { animation-delay: 72ms; }
+.person.is-arriving { animation: arrive .16s ease-out both; }
+@keyframes depart {
+  30% { transform: translateY(-5px) scale(1.11); }
+  to { transform: translate(12px, -24px) scale(.88); opacity: 0; }
+}
+@keyframes arrive { from { transform: translateY(14px) scale(.86); opacity: .5; } }
+.group-lane {
+  position: relative; margin-top: 4px; height: 153px;
+  border-block: 1px dashed var(--edge);
+}
+.group-lane .person {
+  position: absolute; left: var(--x); top: 52px; translate: -50% 0;
+  transition: left .23s cubic-bezier(.2,.7,.2,1);
+}
+.group-lane .gap {
+  position: absolute; top: 100px; left: clamp(22px, var(--x), calc(100% - 22px)); translate: -50% 0;
+  display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  background: transparent; box-shadow: none; border: none;
+}
+.group-lane .gap:nth-of-type(even) { top: 4px; }
+.gap b {
+  display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--edge);
+  border-radius: 6px; background: var(--paper); color: var(--accent); font-size: 13px; line-height: 1;
+}
+.gap.teaching-gap b { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.group-lane .is-teaching-neighbor .token { box-shadow: 0 0 0 1px #895a11; }
+.tutorial-move { width: 100%; margin-top: 6px; background: var(--accent); color: var(--on-accent); border-color: var(--accent); padding: 4px 8px; font-size: 14px; font-weight: 700; }
+.gap:nth-of-type(even) b { align-self: end; }
+.gap:nth-of-type(odd) b { align-self: start; }
+.gap:not(:disabled):hover b, .gap:focus-visible b { background: var(--accent); color: var(--on-accent); }
+.empty-board { display: grid; min-height: 92px; place-content: center; text-align: center; color: var(--accent); font-weight: 750; font-size: 15px; }
+.group-lane .empty-board { height: 100%; }
+.stalls, .shelves {
+  display: grid; gap: 7px;
+  grid-template-columns: repeat(var(--shelves,2), minmax(0,1fr));
+  margin: 5px 0 7px;
+}
+.stall, .shelf {
+  min-width: 0; min-height: 50px; border: 1px solid var(--edge); border-radius: 9px;
+  padding: 6px 5px; background: var(--paper); text-align: center;
+  font-size: 12px; line-height: 1.4;
+}
+.stall { background: var(--product-bg, var(--paper)); border-top: 4px solid var(--accent); }
+.stall.empty { border: 1px dashed var(--edge); background: var(--paper); color: var(--muted); align-content: center; }
+.stall strong, .shelf strong { display: block; font-size: 13px; }
+.runway-label {
+  border-radius: 3px; color: var(--accent); background: var(--tint);
+  font-size: 12px; padding: 3px 0; border-block: 1px dashed var(--edge);
+}
+.runway-grid {
+  display: grid; grid-template-columns: repeat(var(--lanes), minmax(0,1fr)); gap: 5px;
+  padding: 5px 0 0;
+}
+.runway-grid .lane {
+  display: grid; align-content: start; gap: 2px; min-height: calc(var(--rows) * 42px);
+  border-inline: 1px dashed var(--edge);
+}
+.runway-grid .person { min-height: 40px; }
+.runway-grid .face, .shopping-group .face { font-size: clamp(19px, 4.6vw, 25px); }
+.runway-grid .front, .shopping-group.front { border-radius: 8px; background: var(--paper); }
+.controls-title { margin: 9px 0 4px; color: var(--accent); font-size: 12px; font-weight: 750; }
+.choices { display: grid; grid-template-columns: repeat(var(--choices), minmax(0, 1fr)); gap: 6px; }
+.choices .dock > button { width: 100%; }
+.move { display: grid; align-content: center; gap: 1px; padding: 5px 2px; font-weight: 750; font-size: 13px; background: var(--product-bg, var(--paper)); }
+.move small { font-size: 11px; font-weight: 550; }
+.shopping-line { display: grid; gap: 3px; }
+.shopping-group {
+  display: grid; grid-template-columns: 46px repeat(3, minmax(0, 1fr)); gap: 3px;
+  min-height: 42px; align-items: center; padding: 2px 5px;
+  border-bottom: 1px dashed var(--edge);
+}
+.shopping-group .position { font-size: 11px; font-weight: 750; color: var(--muted); text-align: center; }
+.shopping-group .person { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 3px; }
+.stock-chips { display: flex; justify-content: center; gap: 2px; margin-top: 3px; }
+.stock-chips i { width: 10px; height: 5px; border-radius: 4px; background: #e6e0d2; }
+.stock-chips i.full { background: var(--accent); }
+.dock-next { min-height: 29px; padding-top: 4px; text-align: center; color: var(--muted); font-size: 11px; line-height: 1.55; }
+.empty-choice { min-height: 44px; display: grid; place-items: center; font-size: 12px; color: var(--muted); }
+@media (min-width: 555px) {
+  .game-shell { padding-top: 34px; }
+  .group-lane { height: 134px; }
+  .group-lane .person { top: 23px; }
+  .group-lane .gap, .group-lane .gap:nth-of-type(even) { top: 82px; }
+  .gap:nth-of-type(even) b { align-self: start; }
+}
+@media (max-width: 380px) {
+  .game-shell { padding-top: 14px; padding-inline: 9px; }
+  .game-header { margin-bottom: 11px; }
+  .quiet { padding-inline: 6px; }
+  .floor { padding-block: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+}
+@media (max-width: 420px) and (max-height: 720px) {
+  .game-shell { padding-top: 8px; }
+  .game-header { margin-bottom: 8px; }
+  .store-sign { margin-bottom: 1px; }
+  .level-tabs, .ticket { margin-bottom: 6px; }
+  .ticket { padding-block: 8px; }
+  .ticket h2 { margin-bottom: 3px; }
+  .ticket p { line-height: 1.4; }
+  .hint-button { top: 0; }
+  .floor { padding-block: 7px; }
+  .floor-top { min-height: 27px; }
+  .stall, .shelf { min-height: 42px; padding-block: 4px; }
+  .runway-grid .lane { min-height: calc(var(--rows) * 27px); }
+  .runway-grid .person { display: flex; justify-content: center; align-items: center; min-height: 25px; }
+  .runway-grid .face { font-size: 18px; }
+  .shopping-group { min-height: 32px; }
+  .controls-title { margin-top: 5px; }
+  .dock-next { min-height: 21px; }
+}
+</style>
+</head>
+<body data-game="rush">
+  <main class="game-shell">
+    <a class="game-home" href="./">全部试玩</a>
+    <header class="game-header">
+      <div>
+        <span class="store-sign" aria-hidden="true"></span>
+        <h1></h1>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="sound" class="quiet" aria-pressed="true">音效开</button>
+        <button type="button" id="restart" class="quiet">重玩</button>
+      </div>
+    </header>
+    <nav id="levels" class="level-tabs" aria-label="选择关卡"></nav>
+    <section class="ticket" aria-labelledby="level-name">
+      <h2 id="level-name"></h2>
+      <p id="rules"></p>
+      <button type="button" id="hint" class="hint-button" aria-expanded="false" aria-controls="hint-text">提示</button>
+      <p id="hint-text" hidden></p>
+    </section>
+    <section class="floor" aria-label="游戏区域">
+      <div class="floor-top">
+        <span id="progress"></span>
+        <span id="combo" hidden></span>
+      </div>
+      <div id="stock"></div>
+      <div id="board"></div>
+      <div id="actions"></div>
+      <p id="status" role="status" aria-live="polite" aria-atomic="true"></p>
+      <div id="result" class="result" hidden></div>
+    </section>
+    <noscript>请用支持 JavaScript 的浏览器打开这个离线游戏。</noscript>
+  </main>
+  <script>
+  'use strict';
+  const products = {
+  E: { name: '鸡蛋', short: '蛋', icon: '🥚' },
+  M: { name: '牛奶', short: '奶', icon: '🥛' },
+  R: { name: '大米', short: '米', icon: '🌾' },
+  V: { name: '青菜', short: '菜', icon: '🥬' },
+};
+
+const games = {
+  group: {
+    title: '还差一位！',
+    role: '街坊拼团',
+    rules: '先看这位街坊想买什么，再选位置让她入队。相邻 3 人想买同样的东西，就会一起拎货离开。',
+    win: '街坊们都拼成团了！',
+    levels: [
+      {
+        title: '第一次成团',
+        hint: '买蛋的阿姨想找两位买蛋的搭子。看看蛋团走后，两头的人会怎样。',
+        line: 'RREER',
+        arrivals: 'E',
+        teachingGap: 3,
+      },
+      {
+        title: '两处都差一位',
+        hint: '左边和中间都能拼鸡蛋团。哪一团离开后，两侧能接着成团？',
+        line: 'EEREERRE',
+        arrivals: 'E',
+      },
+      {
+        title: '先替下一位留位置',
+        hint: '两位来客都买牛奶。第一位可以先留下，让第二位来凑满三人。',
+        line: 'EERRMRE',
+        arrivals: 'MM',
+      },
+    ],
+  },
+  rush: {
+    title: '鸡蛋半价啦！',
+    role: '今日特卖',
+    rules: '点一块牌子开摊。各列最靠通道的街坊才会拎货离开。卖完腾位，两摊都卡住就得重来。',
+    win: '过道清空，街坊们都抢到了！',
+    levels: [
+      {
+        title: '开门第一声吆喝',
+        hint: '三列队首都想买蛋。看清鸡蛋摊卖完后，通道前会是谁。',
+        lanes: ['EM', 'EM', 'EM'],
+        stalls: [null, null],
+        offers: [['E', 3], ['M', 3]],
+      },
+      {
+        title: '牛奶摊在等谁',
+        hint: '牛奶摊已经开了。先开哪一摊，能把排在后面的买奶街坊带出来？',
+        lanes: ['EMEM', 'EMEV', 'VMV'],
+        stalls: [['M', 4], null],
+        offers: [['E', 4], ['V', 3]],
+      },
+      {
+        title: '周末四列抢购',
+        hint: '开摊前多看一排。一个摊暂时卖不动时，另一个摊可能把它的顾客放出来。',
+        lanes: ['EERVR', 'EMRVRV', 'EMMRV', 'MERVV'],
+        stalls: [null, null],
+        offers: [['E', 5], ['M', 4], ['R', 6], ['V', 6]],
+      },
+    ],
+  },
+  shop: {
+    title: '超市抢鸡蛋',
+    role: '早市补货',
+    rules: '选队首货箱上架。每架有容量，多出的退回。队首一组买齐就整组结账，下一组够货也会立刻走。',
+    win: '补货正好，今天的街坊都买齐了！',
+    levels: [
+      {
+        title: '早市第一箱',
+        hint: '先看看队首缺几份。只要还没补够，顾客就会留在原地等你。',
+        capacity: { E: 4, M: 4 },
+        stock: { E: 1, M: 1 },
+        groups: ['EEM', 'EMM'],
+        dock: [[['E', 2]], [['M', 2]]],
+      },
+      {
+        title: '留点货架空位',
+        hint: '货量刚好够。奶架里已经有货，先把它用掉，可能给整箱牛奶留出空间。',
+        capacity: { E: 4, M: 4 },
+        stock: { E: 1, M: 2 },
+        groups: ['EEM', 'EEM', 'MMM'],
+        dock: [[['E', 3]], [['M', 3]]],
+      },
+      {
+        title: '三条送货队',
+        hint: '要拿后面一箱，得先搬走它前面那箱。有些货可以留在仓库，随需要再搬。',
+        capacity: { E: 4, M: 4, R: 3 },
+        stock: { E: 1, M: 2, R: 0 },
+        groups: ['EEM', 'EMR', 'RRM', 'EEE', 'MMM'],
+        dock: [[['M', 3], ['E', 3]], [['R', 3], ['M', 3]], [['E', 3], ['R', 2]]],
+      },
+    ],
+  },
+};
+
+  const gameType = document.body.dataset.game;
+const game = games[gameType];
+const ui = Object.fromEntries(
+  ['sound', 'restart', 'levels', 'level-name', 'rules', 'hint', 'hint-text', 'progress',
+    'combo', 'stock', 'board', 'actions', 'status', 'result'].map(id => [id, document.getElementById(id)])
+);
+const faces = ['👵🏻', '👴🏼', '🧓🏽', '👵🏼', '👴🏻', '👵🏽', '👴🏽', '🧓🏻'];
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+let levelIndex = 0;
+let run = 0;
+let outcome = null;
+let busy = false;
+let combo = 0;
+let served = 0;
+let total = 0;
+let personId = 0;
+let state;
+let audioContext;
+let sound = true;
+const completed = new Set();
+
+try {
+  const saved = JSON.parse(localStorage.getItem('market-prototype-' + gameType) || 'null');
+  if (Array.isArray(saved?.completed)) {
+    saved.completed.filter(index => game.levels[index]).forEach(index => completed.add(index));
+  }
+  if (saved?.sound === false) sound = false;
+} catch {
+  // Browsers may block storage for a local file. The game still works.
+}
+
+function save() {
+  try {
+    localStorage.setItem('market-prototype-' + gameType, JSON.stringify({ completed: [...completed], sound }));
+  } catch {
+    // Completion badges and audio settings still work for the current session.
+  }
+}
+
+document.querySelector('h1').textContent = game.title;
+document.querySelector('.store-sign').textContent = game.role;
+ui.rules.textContent = game.rules;
+
+function refreshSound() {
+  ui.sound.textContent = sound ? '音效开' : '音效关';
+  ui.sound.setAttribute('aria-pressed', String(sound));
+}
+
+function startAudio() {
+  if (!sound) return;
+  try {
+    const AudioEngine = window.AudioContext || window.webkitAudioContext;
+    if (!AudioEngine) return;
+    audioContext ||= new AudioEngine();
+    if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+  } catch {
+    // Silent play remains available.
+  }
+}
+
+function playChime(count) {
+  if (!sound || audioContext?.state !== 'running') return;
+  const pitch = [440, 523.25, 659.25, 783.99][Math.min(count, 4) - 1];
+  const time = audioContext.currentTime;
+  [pitch, pitch * 1.5].forEach((frequency, index) => {
+    const wave = audioContext.createOscillator();
+    const volume = audioContext.createGain();
+    const beat = time + index * .043;
+    wave.type = 'sine';
+    wave.frequency.value = frequency;
+    volume.gain.setValueAtTime(.0001, beat);
+    volume.gain.exponentialRampToValueAtTime(.065, beat + .012);
+    volume.gain.exponentialRampToValueAtTime(.0001, beat + .14);
+    wave.connect(volume).connect(audioContext.destination);
+    wave.start(beat);
+    wave.stop(beat + .15);
+  });
+}
+
+function element(tag, className, content) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (content != null) node.textContent = content;
+  return node;
+}
+
+function button(text, className, click) {
+  const node = element('button', className, text);
+  node.type = 'button';
+  node.addEventListener('click', click);
+  return node;
+}
+
+function productLabel(type) {
+  const product = products[type];
+  return product.icon + ' ' + product.name;
+}
+
+function makePerson(type) {
+  const id = personId++;
+  return { type, id, face: faces[id % faces.length] };
+}
+
+function personNode(person) {
+  const product = products[person.type];
+  const node = element('div', 'person');
+  node.dataset.person = person.id;
+  node.dataset.product = person.type;
+  node.setAttribute('role', 'img');
+  node.setAttribute('aria-label', '想买' + product.name + '的街坊');
+  node.append(element('span', 'face', person.face), element('span', 'token', product.icon + product.short));
+  for (const child of node.children) child.setAttribute('aria-hidden', 'true');
+  return node;
+}
+
+function setStatus(message) {
+  ui.status.textContent = message;
+}
+
+function refreshFloor() {
+  ui.progress.textContent = (gameType === 'shop' ? '已结账 ' : '已离场 ') + served + ' / ' + total + ' 人';
+  ui.combo.hidden = combo < 2;
+  ui.combo.textContent = gameType === 'group' ? combo + ' 团连消' : combo + ' 波接力';
+}
+
+function syncTabs() {
+  for (const [index, tab] of Array.from(ui.levels.children).entries()) {
+    tab.textContent = '第 ' + (index + 1) + ' 关' + (completed.has(index) ? ' ✓' : '');
+    if (index === levelIndex) tab.setAttribute('aria-current', 'step');
+    else tab.removeAttribute('aria-current');
+  }
+}
+
+function reset(index) {
+  const level = game.levels[index];
+  levelIndex = index;
+  run++;
+  busy = false;
+  outcome = null;
+  combo = 0;
+  served = 0;
+  personId = 0;
+  syncTabs();
+  ui['level-name'].textContent = level.title;
+  ui['hint-text'].textContent = level.hint;
+  ui['hint-text'].hidden = true;
+  ui.hint.setAttribute('aria-expanded', 'false');
+  ui.result.hidden = true;
+  ui.result.replaceChildren();
+  ui.stock.replaceChildren();
+  ui.board.replaceChildren();
+  ui.actions.replaceChildren();
+  if (gameType === 'group') {
+    state = { line: Array.from(level.line, makePerson), arrivals: Array.from(level.arrivals, makePerson) };
+    total = state.line.length + state.arrivals.length;
+    state.lane = element('div', 'group-lane');
+    state.lane.setAttribute('role', 'group');
+    state.lane.setAttribute('aria-label', '街坊队伍');
+    ui.board.append(state.lane);
+    setStatus('目标是让队伍里的街坊都成团离开。');
+    renderGroup();
+  } else if (gameType === 'rush') {
+    state = {
+      lanes: level.lanes.map(lane => Array.from(lane, makePerson)),
+      stalls: level.stalls.map(offer => offer && { type: offer[0], quantity: offer[1] }),
+      offers: level.offers.slice(),
+      rows: Math.max(...level.lanes.map(lane => lane.length)),
+    };
+    total = state.lanes.reduce((sum, lane) => sum + lane.length, 0);
+    setStatus('看看通道边的队首，先开一个特卖摊。');
+    renderRush();
+  } else {
+    state = {
+      capacity: level.capacity,
+      stock: { ...level.stock },
+      groups: level.groups.map(group => Array.from(group, makePerson)),
+      dock: level.dock.map(lane => lane.slice()),
+      returns: 0,
+    };
+    total = state.groups.reduce((sum, group) => sum + group.length, 0);
+    setStatus('看队首这一组缺什么，再选一箱上架。');
+    renderShop();
+  }
+}
+
+function finish(kind, message) {
+  busy = false;
+  outcome = kind;
+  if (kind === 'win') {
+    completed.add(levelIndex);
+    save();
+    syncTabs();
+  }
+  setStatus(message);
+  const retry = button('重玩本关', '', () => reset(levelIndex));
+  ui.result.append(retry);
+  const nextLevel = game.levels.findIndex((level, index) => index > levelIndex && !completed.has(index));
+  const next = nextLevel < 0 ? game.levels.findIndex((level, index) => !completed.has(index)) : nextLevel;
+  if (kind === 'win' && next >= 0) {
+    ui.result.prepend(button(next > levelIndex ? '下一关 →' : '去未通关关卡 →', 'primary', () => reset(next)));
+  } else if (kind === 'win') {
+    setStatus(message + ' 三关全部通关。');
+  }
+  ui.result.hidden = false;
+  if (gameType === 'group') renderGroup();
+  if (gameType === 'rush') renderRush();
+  if (gameType === 'shop') renderShop();
+  ui.result.querySelector('button').focus({ preventScroll: true });
+}
+
+function delay(milliseconds, session) {
+  return new Promise(resolve => setTimeout(
+    () => resolve(session === run), reduceMotion.matches ? Math.min(milliseconds, 32) : milliseconds
+  ));
+}
+
+function renderGroup() {
+  refreshFloor();
+  const arrival = state.arrivals[0];
+  const next = state.arrivals[1];
+  const header = element('div', 'arrivals');
+  if (arrival) {
+    const active = element('div', 'arrival-now');
+    const face = element('span', 'arrival-face', arrival.face);
+    face.setAttribute('aria-hidden', 'true');
+    const description = element('div', 'arrival-description');
+    const request = element('strong', 'arrival-request', productLabel(arrival.type));
+    request.dataset.product = arrival.type;
+    description.append(element('span', '', '要入队的这位想买'), request);
+    active.append(face, description);
+    header.append(active);
+    if (next) header.append(element('span', 'arrival-next', '下一位想买 ' + productLabel(next.type)));
+  } else {
+    header.append(element('span', '', '来客已全部入队'));
+  }
+  ui.stock.replaceChildren(header);
+
+  const teachingGap = arrival && !busy && !outcome ? game.levels[levelIndex].teachingGap : undefined;
+  const canPlace = arrival && !busy && !outcome;
+  const instruction = canPlace ? element('p', 'placement-label', '点「放」选位置，让上面这位街坊加入队伍。') : null;
+  ui.actions.replaceChildren();
+  const oldInstruction = ui.board.querySelector('.placement-label');
+  if (oldInstruction) oldInstruction.remove();
+  if (instruction) ui.board.prepend(instruction);
+  if (teachingGap !== undefined) {
+    const example = button('把阿姨放到两个买鸡蛋的人中间', 'tutorial-move', () => insert(teachingGap));
+    ui.actions.append(example);
+  }
+  const lane = state.lane;
+  const length = state.line.length;
+  const pitch = 100 / Math.max(length + 1, 6);
+  lane.querySelectorAll('button, .empty-board').forEach(node => node.remove());
+  for (const node of lane.querySelectorAll('.person')) {
+    if (!state.line.some(person => String(person.id) === node.dataset.person)) node.remove();
+  }
+  if (!length) lane.append(element('div', 'empty-board', '🧺  拼团队伍清空'));
+  for (const [index, person] of state.line.entries()) {
+    let node = lane.querySelector('[data-person="' + person.id + '"]');
+    if (!node) {
+      node = personNode(person);
+      node.classList.toggle('is-arriving', person.id === state.newArrival);
+      lane.append(node);
+    }
+    node.classList.toggle('is-teaching-neighbor', index === teachingGap - 1 || index === teachingGap);
+    node.style.setProperty('--x', (50 + (index - (length - 1) / 2) * pitch) + '%');
+  }
+  if (!canPlace) return;
+  for (let gap = 0; gap <= length; gap++) {
+    const before = state.line[gap - 1];
+    const after = state.line[gap];
+    const shopper = '把想买' + products[arrival.type].name + '的街坊放到';
+    const label = shopper + (gap === 0 ? '队首' : gap === length ? '队尾'
+      : '第 ' + gap + ' 位买' + products[before.type].name + '与第 ' + (gap + 1)
+        + ' 位买' + products[after.type].name + '的街坊之间');
+    const control = button(null, 'gap', () => insert(gap));
+    control.dataset.gap = gap;
+    control.setAttribute('aria-label', label);
+    control.style.setProperty('--x', (50 + (gap - length / 2) * pitch) + '%');
+    control.classList.toggle('teaching-gap', gap === teachingGap);
+    control.append(element('b', '', '放'));
+    lane.append(control);
+  }
+}
+
+async function insert(gap) {
+  if (busy || outcome || !state.arrivals.length) return;
+  const session = run;
+  startAudio();
+  busy = true;
+  combo = 0;
+  const person = state.arrivals.shift();
+  state.newArrival = person.id;
+  state.line.splice(gap, 0, person);
+  setStatus('想买' + products[person.type].name + '的街坊入队了。');
+  renderGroup();
+  if (!await delay(180, session)) return;
+
+  let match = /(.)\1{2,}/.exec(state.line.map(person => person.type).join(''));
+  while (match) {
+    combo++;
+    const group = state.line.slice(match.index, match.index + match[0].length);
+    for (const member of group) {
+      state.lane.querySelector('[data-person="' + member.id + '"]').classList.add('is-leaving');
+    }
+    setStatus(products[match[1]].name + '成团！' + group.length + ' 位街坊一起拎货。');
+    playChime(combo);
+    refreshFloor();
+    if (!await delay(320, session)) return;
+    state.line.splice(match.index, group.length);
+    served += group.length;
+    renderGroup();
+    match = /(.)\1{2,}/.exec(state.line.map(person => person.type).join(''));
+    if (match) {
+      setStatus('两边靠拢，又凑成一团！');
+      if (!await delay(240, session)) return;
+    }
+  }
+
+  if (!state.line.length) return finish('win', game.win);
+  if (!state.arrivals.length) return finish('loss', '来客都用完了，还剩 ' + state.line.length + ' 位。换个位置试试。');
+  busy = false;
+  setStatus(combo ? '继续为来的街坊选位置。' : '这位先留下，看看下一位能在哪儿成团。');
+  renderGroup();
+  focusAfterMove(ui.board.querySelector('[data-gap="' + Math.min(gap, state.line.length) + '"]'));
+}
+
+function stockPanel(className, count) {
+  const panel = element('div', className);
+  panel.style.setProperty('--shelves', count);
+  ui.stock.replaceChildren(panel);
+  return panel;
+}
+
+function moveButton(type, label, detail, click) {
+  const control = button(null, 'move', click);
+  control.dataset.product = type;
+  control.append(element('span', '', label), element('small', '', detail));
+  return control;
+}
+
+function focusAfterMove(control) {
+  if (!control || control.disabled || document.activeElement !== document.body) return;
+  control.focus({ preventScroll: true });
+}
+
+function renderRush() {
+  refreshFloor();
+  const stalls = stockPanel('stalls', state.stalls.length);
+  for (const stall of state.stalls) {
+    const node = element('div', stall ? 'stall' : 'stall empty');
+    if (!stall) {
+      node.textContent = '空摊位';
+    } else {
+      node.dataset.product = stall.type;
+      node.append(element('strong', '', productLabel(stall.type) + '摊'), element('span', '', '余 ' + stall.quantity + ' 份'));
+    }
+    stalls.append(node);
+  }
+
+  const grid = element('div', 'runway-grid');
+  grid.style.setProperty('--lanes', state.lanes.length);
+  grid.style.setProperty('--rows', state.rows);
+  for (const [laneIndex, lane] of state.lanes.entries()) {
+    const column = element('div', 'lane');
+    column.setAttribute('role', 'group');
+    column.setAttribute('aria-label', '第 ' + (laneIndex + 1) + ' 列，从队首开始');
+    for (const [index, person] of lane.entries()) {
+      const node = personNode(person);
+      node.classList.toggle('front', index === 0);
+      column.append(node);
+    }
+    grid.append(column);
+  }
+  const caption = element('div', 'runway-label', '↑ 特卖通道 · 紧挨通道的是队首');
+  ui.board.replaceChildren(caption, grid);
+
+  const choiceGrid = element('div', 'choices');
+  choiceGrid.style.setProperty('--choices', state.offers.length || 1);
+  state.offers.forEach(([type, quantity], index) => {
+    const control = moveButton(type, productLabel(type), '开摊 ' + quantity + ' 份', () => openStall(index));
+    control.dataset.offer = type;
+    control.disabled = busy || Boolean(outcome) || !state.stalls.includes(null);
+    choiceGrid.append(control);
+  });
+  if (state.offers.length) ui.actions.replaceChildren(element('p', 'controls-title', '待开特卖摊'), choiceGrid);
+  else ui.actions.replaceChildren();
+}
+
+function matchHeads() {
+  const available = state.stalls.map(stall => stall?.quantity ?? 0);
+  const wave = [];
+  for (const [laneIndex, lane] of state.lanes.entries()) {
+    const head = lane[0];
+    if (!head) continue;
+    const stallIndex = state.stalls.findIndex((stall, index) => available[index] && stall.type === head.type);
+    if (stallIndex < 0) continue;
+    available[stallIndex]--;
+    wave.push({ laneIndex, stallIndex, head });
+  }
+  return wave;
+}
+
+async function openStall(index) {
+  const slot = state.stalls.indexOf(null);
+  if (busy || outcome || slot < 0 || !state.offers[index]) return;
+  const session = run;
+  startAudio();
+  busy = true;
+  combo = 0;
+  const [type, quantity] = state.offers.splice(index, 1)[0];
+  state.stalls[slot] = { type, quantity };
+  setStatus(products[type].name + '开卖！');
+  renderRush();
+  if (!await delay(140, session)) return;
+
+  const startedAt = served;
+  for (let wave; (wave = matchHeads()).length;) {
+    combo++;
+    setStatus(wave.map(({ head }) => products[head.type].name).filter((name, i, all) => all.indexOf(name) === i).join('、')
+      + '到手，' + wave.length + ' 位街坊出队。');
+    playChime(combo);
+    refreshFloor();
+    const nodes = wave.map(({ head }) => ui.board.querySelector('[data-person="' + head.id + '"]'));
+    nodes.forEach((node, n) => {
+      node.style.animationDelay = n * 43 + 'ms';
+      node.classList.add('is-leaving');
+    });
+    if (!await delay(315 + (wave.length - 1) * 43, session)) return;
+    for (const { laneIndex, stallIndex } of wave) {
+      state.lanes[laneIndex].shift();
+      if (--state.stalls[stallIndex].quantity === 0) state.stalls[stallIndex] = null;
+      served++;
+    }
+    renderRush();
+  }
+
+  if (served === total) return finish('win', game.win);
+  if (!state.stalls.includes(null)) return finish('loss', '两个摊都占着，队首没人买这两样。试试换个开摊顺序。');
+  if (!state.offers.length) return finish('loss', '特卖牌用完了，通道里还有街坊。');
+  busy = false;
+  const cleared = served - startedAt;
+  setStatus(cleared ? '这一手带走 ' + cleared + ' 位，下一摊卖什么？' : '还没人排到队首。看看另一个摊能不能开路。');
+  renderRush();
+  focusAfterMove(ui.actions.querySelector('button:not(:disabled)'));
+}
+
+function wanted(group) {
+  const counts = {};
+  for (const { type } of group) counts[type] = (counts[type] || 0) + 1;
+  return counts;
+}
+
+function missingStock() {
+  const group = state.groups[0];
+  if (!group) return [];
+  return Object.entries(wanted(group))
+    .filter(([type, count]) => count > state.stock[type])
+    .map(([type, count]) => (count - state.stock[type]) + ' 份' + products[type].name);
+}
+
+function renderShop() {
+  refreshFloor();
+  const productsOnShelf = Object.entries(state.capacity);
+  const shelves = stockPanel('shelves', productsOnShelf.length);
+  for (const [type, capacity] of productsOnShelf) {
+    const count = state.stock[type];
+    const shelf = element('div', 'shelf');
+    shelf.dataset.product = type;
+    const marks = element('div', 'stock-chips');
+    marks.setAttribute('aria-hidden', 'true');
+    for (let n = 0; n < capacity; n++) marks.append(element('i', n < count ? 'full' : ''));
+    shelf.append(element('strong', '', productLabel(type) + '架'), element('span', '', count + ' / ' + capacity + ' 份'), marks);
+    shelves.append(shelf);
+  }
+
+  const line = element('div', 'shopping-line');
+  for (const [index, group] of state.groups.entries()) {
+    const row = element('div', index ? 'shopping-group' : 'shopping-group front');
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', index ? '第 ' + (index + 1) + ' 组' : '队首');
+    row.append(element('span', 'position', index ? '第 ' + (index + 1) + ' 组' : '队首'));
+    row.append(...group.map(personNode));
+    line.append(row);
+  }
+  if (!state.groups.length) line.append(element('div', 'empty-board', '🧺  全部买齐，收银处清空'));
+  ui.board.replaceChildren(line);
+
+  const choices = element('div', 'choices');
+  choices.style.setProperty('--choices', state.dock.length);
+  for (const [index, lane] of state.dock.entries()) {
+    const row = element('div', 'dock');
+    if (lane.length) {
+      const [type, qty] = lane[0];
+      const control = moveButton(type, productLabel(type), '补货 +' + qty, () => unload(index));
+      control.dataset.dock = index;
+      control.disabled = busy || Boolean(outcome);
+      const following = lane[1];
+      const tail = following ? '后面 ' + products[following[0]].short + ' +' + following[1] : '本队最后一箱';
+      row.append(control, element('div', 'dock-next', tail));
+    } else {
+      row.append(element('div', 'empty-choice', '货箱搬完'));
+    }
+    choices.append(row);
+  }
+  ui.actions.replaceChildren(element('p', 'controls-title', '送货队 · 每队只能搬第一箱'), choices);
+}
+
+async function unload(index) {
+  const lane = state.dock[index];
+  if (busy || outcome || !lane?.length) return;
+  const session = run;
+  startAudio();
+  busy = true;
+  combo = 0;
+  const [type, quantity] = lane.shift();
+  const keep = Math.min(quantity, state.capacity[type] - state.stock[type]);
+  const returns = quantity - keep;
+  state.stock[type] += keep;
+  state.returns += returns;
+  const returnedNotice = returns ? '，装不下的 ' + returns + ' 份退回' : '';
+  setStatus(products[type].name + '上架 ' + keep + ' 份' + returnedNotice + '。');
+  renderShop();
+  if (!await delay(returns ? 410 : 170, session)) return;
+
+  while (state.groups.length && !missingStock().length) {
+    combo++;
+    const group = state.groups[0];
+    for (const [item, count] of Object.entries(wanted(group))) state.stock[item] -= count;
+    setStatus(combo === 1 ? '队首买齐了，三人一起结账！' : '下一组也买齐了，接着结账！');
+    renderShop();
+    ui.board.querySelector('.shopping-group').classList.add('is-leaving');
+    playChime(combo);
+    if (!await delay(400, session)) return;
+    state.groups.shift();
+    served += group.length;
+    renderShop();
+    if (state.groups.length && !missingStock().length && !await delay(140, session)) return;
+  }
+
+  if (served === total) {
+    const overflow = state.returns ? ' 本局退回 ' + state.returns + ' 份货。' : ' 本局没有退货。';
+    return finish('win', game.win + overflow);
+  }
+  const lack = missingStock().join('、');
+  if (state.dock.every(lane => !lane.length)) return finish('loss', '仓库搬空了，队首还差 ' + lack + '。');
+  busy = false;
+  setStatus(combo ? '这一箱送走 ' + combo + ' 组。下一组还差 ' + lack + '。'
+    : '队首还差 ' + lack + (returns ? '，本箱退回 ' + returns + ' 份。' : '。'));
+  renderShop();
+  focusAfterMove(ui.actions.querySelector('button:not(:disabled)'));
+}
+
+game.levels.forEach((level, index) => ui.levels.append(button('', '', () => reset(index))));
+ui.restart.addEventListener('click', () => reset(levelIndex));
+ui.sound.addEventListener('click', () => {
+  sound = !sound;
+  refreshSound();
+  if (sound) startAudio();
+  save();
+});
+ui.hint.addEventListener('click', () => {
+  const currentlyHidden = ui['hint-text'].hidden;
+  ui['hint-text'].hidden = !currentlyHidden;
+  ui.hint.setAttribute('aria-expanded', String(currentlyHidden));
+});
+refreshSound();
+reset(0);
+
+  {
+  const indicator = document.getElementById('offline-state');
+  const setOfflineNote = message => {
+    if (indicator) indicator.textContent = message;
+  };
+  if ('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('./sw.js')
+      .then(() => navigator.serviceWorker.ready)
+      .then(() => setOfflineNote('离线试玩已就绪。下次用同一浏览器打开这页，断网也能玩。'))
+      .catch(() => setOfflineNote('当前浏览器无法保存离线试玩，可以在线玩。'));
+  } else {
+    setOfflineNote('当前浏览器无法保存离线试玩，可以在线玩。');
+  }
+}
+
+  </script>
+</body>
+</html>
